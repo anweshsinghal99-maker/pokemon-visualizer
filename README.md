@@ -1,3 +1,5 @@
+[**🔗 Open Pokémon Visualizer**](https://anweshsinghal99-maker.github.io/pokemon-visualizer/)
+
 # PokeVector-3D: Pokemon Stat Visualization
 
 This project is a high-performance, WebGL-powered 3D visualization tool designed to map the multifaceted data of the Pokémon universe into a single, navigable vector field. By utilizing a **3D Vector-Arrow Cloud** method, it separates physical presence from special/speed attributes, allowing for immediate visual identification of "tanks," "glass cannons," and "legendaries."
@@ -47,7 +49,7 @@ The visualization relies on the distinction between physical and special stats.
 
 ## 📖 How to Use
 
-1.  **Deployment:** Open the `index.html` file in any modern web browser.
+1.  **Deployment:** Open the live link above or run the `index.html` file in any modern web browser.
 2.  **Navigation:** * **Left Click + Drag:** Rotate the cloud.
     * **Right Click + Drag:** Pan through the space.
     * **Scroll:** Zoom in/out.
