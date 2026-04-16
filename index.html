@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pokemon 3D Vector-Arrow Cloud</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-top: #08152d;
+      --bg-mid: #17327a;
+      --bg-bottom: #0f1933;
+      --tile-opacity: 0.75;
+      --popout-opacity: 0.66;
+      --panel-bg: rgba(16, 26, 58, 0.75);
+      --panel-border: rgba(255, 255, 255, 0.18);
+      --panel-shadow: 0 28px 80px rgba(8, 10, 34, 0.5);
+      --text-main: #fff7dc;
+      --text-soft: rgba(255, 247, 220, 0.76);
+      --chip-bg: rgba(255, 255, 255, 0.1);
+      --stroke: rgba(255, 255, 255, 0.14);
+      --pokemon-red: #ff4d5a;
+      --pokemon-yellow: #ffd54a;
+      --pokemon-blue: #4aa8ff;
+      --pokemon-indigo: #3346b5;
+      --pokemon-green: #58d68d;
+      --pokemon-cream: #fff3d1;
+      --viridis: linear-gradient(90deg, #440154 0%, #482777 18%, #3f4a8a 36%, #31688e 52%, #26828e 66%, #1f9e89 78%, #6cce5a 90%, #fde725 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      color: var(--text-main);
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 14% 20%, rgba(255, 77, 90, 0.28), transparent 26%),
+        radial-gradient(circle at 82% 14%, rgba(255, 213, 74, 0.2), transparent 25%),
+        radial-gradient(circle at 68% 78%, rgba(74, 168, 255, 0.22), transparent 28%),
+        linear-gradient(150deg, var(--bg-top) 0%, var(--bg-mid) 46%, var(--bg-bottom) 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at center, black 20%, transparent 80%);
+      opacity: 0.18;
+      pointer-events: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      isolation: isolate;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .glass-panel {
+      position: absolute;
+      z-index: 4;
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      background:
+        linear-gradient(140deg, rgba(255, 213, 74, 0.09), transparent 34%),
+        linear-gradient(180deg, rgba(41, 58, 122, var(--tile-opacity)), var(--panel-bg));
+      border: 1px solid var(--panel-border);
+      box-shadow: var(--panel-shadow);
+    }
+
+    #sidebar {
+      top: 20px;
+      left: 20px;
+      width: min(368px, calc(100vw - 40px));
+      max-height: calc(100vh - 188px);
+      overflow: auto;
+      border-radius: 28px;
+      padding: 20px;
+    }
+
+    #sidebar::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    #sidebar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255, 213, 74, 0.18);
+      border: 1px solid rgba(255, 213, 74, 0.28);
+      color: var(--pokemon-cream);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 16px 0 8px;
+      font-family: "Sora", system-ui, sans-serif;
+      font-size: clamp(1.75rem, 2vw, 2.3rem);
+      line-height: 1.08;
+    }
+
+    p {
+      margin: 0;
+      color: var(--text-soft);
+      line-height: 1.55;
+    }
+
+    .section {
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--stroke);
+    }
+
+    .section h2 {
+      margin: 0 0 10px;
+      font-family: "Sora", system-ui, sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+    }
+
+    .chip-row,
+    .type-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .chip {
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--chip-bg);
+      border: 1px solid var(--stroke);
+      color: var(--text-main);
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .controls-row,
+    .search-row,
+    .dock-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .controls-row button,
+    .dock-row button,
+    .search-row button,
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.07));
+      color: var(--text-main);
+      font: inherit;
+      cursor: pointer;
+      transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+    }
+
+    .controls-row button:hover,
+    .dock-row button:hover,
+    .search-row button:hover,
+    .file-label:hover {
+      transform: translateY(-1px);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+      border-color: rgba(255, 213, 74, 0.42);
+    }
+
+    .search-row button.primary {
+      background: linear-gradient(135deg, rgba(255, 213, 74, 0.95), rgba(255, 77, 90, 0.88));
+      border-color: rgba(255, 236, 155, 0.42);
+      color: #351b12;
+      font-weight: 700;
+    }
+
+    .search-row input {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(7, 14, 34, 0.54);
+      color: var(--text-main);
+      font: inherit;
+      outline: none;
+    }
+
+    .search-row input:focus {
+      border-color: rgba(255, 213, 74, 0.5);
+      box-shadow: 0 0 0 4px rgba(255, 213, 74, 0.12);
+    }
+
+    .mode-button,
+    .zoom-button {
+      flex: 1;
+    }
+
+    .mode-button.active {
+      background: linear-gradient(135deg, rgba(74, 168, 255, 0.95), rgba(88, 214, 141, 0.9));
+      border-color: rgba(190, 255, 216, 0.36);
+      color: #061325;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(44, 176, 255, 0.18);
+    }
+
+    .dock-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .file-stack {
+      display: grid;
+      gap: 10px;
+    }
+
+    .file-label {
+      width: 100%;
+    }
+
+    .file-input {
+      display: none;
+    }
+
+    .drop-zone {
+      display: grid;
+      place-items: center;
+      min-height: 88px;
+      border-radius: 20px;
+      border: 1px dashed rgba(255, 213, 74, 0.3);
+      background:
+        linear-gradient(135deg, rgba(255, 77, 90, 0.1), transparent 40%),
+        rgba(7, 14, 34, 0.75);
+      color: var(--text-soft);
+      text-align: center;
+      padding: 14px;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+    }
+
+    .drop-zone.active {
+      border-color: rgba(255, 213, 74, 0.6);
+      background:
+        linear-gradient(135deg, rgba(255, 213, 74, 0.22), rgba(74, 168, 255, 0.14)),
+        rgba(7, 14, 34, 0.75);
+      transform: scale(1.01);
+    }
+
+    .legend-card {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(6, 12, 22, 0.75);
+      border: 1px solid var(--stroke);
+    }
+
+    .legend-item {
+      display: grid;
+      grid-template-columns: 12px 1fr;
+      gap: 10px;
+      align-items: start;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      margin-top: 4px;
+      border-radius: 999px;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.12);
+    }
+
+    .gradient-bar {
+      height: 12px;
+      border-radius: 999px;
+      background: var(--viridis);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .gradient-scale {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-soft);
+      font-size: 12px;
+    }
+
+    .info-shell {
+      display: grid;
+      gap: 14px;
+      padding: 14px;
+      border-radius: 24px;
+      background:
+        linear-gradient(145deg, rgba(255, 213, 74, 0.08), transparent 38%),
+        linear-gradient(180deg, rgba(8, 15, 24, 0.75), rgba(255, 255, 255, 0.04));
+      border: 1px solid var(--stroke);
+    }
+
+    .info-head {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .sprite-frame {
+      width: 88px;
+      height: 88px;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.32), transparent 38%),
+        linear-gradient(145deg, rgba(255, 213, 74, 0.24), rgba(74, 168, 255, 0.16));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .sprite-frame img {
+      width: 86%;
+      height: 86%;
+      object-fit: contain;
+      opacity: 1;
+      image-rendering: auto;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.3));
+    }
+
+    .muted {
+      color: var(--text-soft);
+    }
+
+    .info-name {
+      margin: 0 0 4px;
+      font-family: "Sora", system-ui, sans-serif;
+      font-size: 1.2rem;
+    }
+
+    .info-subtitle {
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .stat-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .stat-row {
+      display: grid;
+      grid-template-columns: 70px 1fr 40px;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+    }
+
+    .stat-label {
+      color: var(--text-soft);
+    }
+
+    .stat-bar {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .stat-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(255, 213, 74, 0.95), rgba(255, 77, 90, 0.92), rgba(74, 168, 255, 0.92));
+      box-shadow: 0 0 18px rgba(255, 213, 74, 0.24);
+    }
+
+    .status-line {
+      margin-top: 12px;
+      font-size: 12px;
+      color: rgba(255, 240, 186, 0.86);
+    }
+
+    #hud {
+      right: 20px;
+      bottom: 20px;
+      width: min(320px, calc(100vw - 40px));
+      border-radius: 24px;
+      padding: 16px;
+    }
+
+    #controlDock {
+      left: 20px;
+      bottom: 20px;
+      width: min(368px, calc(100vw - 40px));
+      border-radius: 24px;
+      padding: 16px;
+      z-index: 5;
+    }
+
+    .dock-title {
+      margin: 0;
+      font-family: "Sora", system-ui, sans-serif;
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+    }
+
+    #hud h3 {
+      margin: 0 0 8px;
+      font-family: "Sora", system-ui, sans-serif;
+      font-size: 0.95rem;
+    }
+
+    .hud-grid {
+      display: grid;
+      gap: 8px;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .tooltip {
+      position: absolute;
+      z-index: 5;
+      display: none;
+      min-width: 140px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 213, 74, 0.18);
+      background: rgba(9, 16, 40, 0.75);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 40px rgba(1, 9, 18, 0.45);
+      pointer-events: none;
+    }
+
+    .stat-popout {
+      position: absolute;
+      z-index: 6;
+      left: 0;
+      top: 0;
+      width: 220px;
+      padding: 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background:
+        linear-gradient(145deg, rgba(255, 213, 74, 0.1), transparent 40%),
+        linear-gradient(180deg, rgba(14, 22, 50, var(--popout-opacity)), rgba(25, 43, 93, var(--popout-opacity)));
+      box-shadow: 0 24px 48px rgba(6, 10, 28, 0.34);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 160ms ease;
+    }
+
+    .stat-popout.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .stat-popout h4 {
+      margin: 0 0 4px;
+      font-family: "Sora", system-ui, sans-serif;
+      font-size: 0.98rem;
+    }
+
+    .stat-popout-subtitle {
+      margin-bottom: 10px;
+      color: var(--text-soft);
+      font-size: 12px;
+    }
+
+    .stat-popout-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-popout-chip {
+      padding: 9px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .stat-popout-chip strong {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+    }
+
+    .stat-popout-chip span {
+      display: block;
+      margin-top: 4px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .stat-popout-footer {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .tooltip strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+
+    .tooltip span {
+      color: var(--text-soft);
+      font-size: 12px;
+    }
+
+    .empty-card {
+      display: grid;
+      gap: 10px;
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(6, 12, 22, 0.75);
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      color: var(--text-soft);
+      font-size: 14px;
+    }
+
+    @media (max-width: 960px) {
+      #sidebar {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-height: min(58vh, calc(100vh - 180px));
+      }
+
+      #hud {
+        left: 12px;
+        right: 12px;
+        bottom: 138px;
+        width: auto;
+      }
+
+      #controlDock {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .search-row,
+      .dock-row,
+      .controls-row {
+        flex-direction: column;
+      }
+
+      .info-head {
+        grid-template-columns: 1fr;
+      }
+
+      .sprite-frame {
+        width: 80px;
+        height: 80px;
+      }
+
+      .stat-row {
+        grid-template-columns: 58px 1fr 34px;
+        gap: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar" class="glass-panel">
+      <div class="eyebrow">3D Vector-Arrow Cloud</div>
+      <h1>Pokemon Physical Space, Special Potential</h1>
+      <p>
+        X maps HP, Y maps Defense, Z maps Attack. Every arrow starts at a Pokemon's physical position and points using
+        Special Attack and Special Defense, with Speed controlling the vector length.
+      </p>
+
+      <div class="section">
+        <div class="chip-row">
+          <div class="chip" id="entryCountChip">0 entries</div>
+          <div class="chip">0-100 normalized · 3.5x display scale</div>
+          <div class="chip">Instanced rendering</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Search and Focus</h2>
+        <div class="search-row">
+          <input id="searchInput" type="text" list="pokemonNames" placeholder="Search a Pokemon by name">
+          <button id="searchButton" class="primary" type="button">Highlight</button>
+        </div>
+        <datalist id="pokemonNames"></datalist>
+        <div class="controls-row">
+          <button id="focusButton" type="button">Focus Selected</button>
+          <button id="resetViewButton" type="button">Reset View</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Load Dataset</h2>
+        <div class="file-stack">
+          <label class="file-label" for="fileInput">Open CSV or JSON</label>
+          <input id="fileInput" class="file-input" type="file" accept=".csv,.json,text/csv,application/json">
+          <div id="dropZone" class="drop-zone">
+            Drag and drop a CSV or JSON file here. When this page is served beside <code>pokemon-data.csv</code>, it auto-loads.
+          </div>
+        </div>
+        <div class="status-line" id="statusLine">Preparing scene...</div>
+      </div>
+
+      <div class="section">
+        <h2>Legend</h2>
+        <div class="legend-card">
+          <div class="legend-item">
+            <span class="legend-swatch" style="background:#ff7b72;"></span>
+            <div><strong>X Axis:</strong> HP, normalized into a 0-100 range.</div>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background:#7ee787;"></span>
+            <div><strong>Y Axis:</strong> Defense, showing physical toughness.</div>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background:#79c0ff;"></span>
+            <div><strong>Z Axis:</strong> Attack, showing physical damage output.</div>
+          </div>
+          <div class="legend-item">
+            <span class="legend-swatch" style="background:#f6c177;"></span>
+            <div><strong>Arrow:</strong> Speed controls length. Horizontal rotation comes from Sp. Atk, vertical pitch comes from Sp. Def.</div>
+          </div>
+          <div class="gradient-bar"></div>
+          <div class="gradient-scale">
+            <span>Lower BST</span>
+            <span>Legendary-tier BST</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>Pokemon Details</h2>
+        <div id="infoPanel" class="info-shell"></div>
+      </div>
+    </aside>
+
+    <aside id="hud" class="glass-panel">
+      <h3>Controls</h3>
+      <div class="hud-grid">
+        <div>Use the bottom-left dock for rotate, pan, zoom in, and zoom out.</div>
+        <div>Hover a point or arrow to preview a name. Click to inspect its full stat profile.</div>
+        <div>The cloud is displayed at 3.5x spatial scale so the stat separations and vectors read much more clearly.</div>
+      </div>
+    </aside>
+
+    <aside id="controlDock" class="glass-panel">
+      <h3 class="dock-title">Navigation Dock</h3>
+      <div class="dock-row">
+        <button id="dragRotateButton" class="mode-button active" type="button">Rotate Drag</button>
+        <button id="dragPanButton" class="mode-button" type="button">Pan Drag</button>
+      </div>
+      <div class="dock-row">
+        <button id="zoomInButton" class="zoom-button" type="button">Zoom In</button>
+        <button id="zoomOutButton" class="zoom-button" type="button">Zoom Out</button>
+      </div>
+      <div class="dock-note">Left drag follows this mode. Right drag automatically does the opposite action.</div>
+    </aside>
+
+    <div id="statPopout" class="stat-popout"></div>
+
+    <div id="tooltip" class="tooltip">
+      <strong id="tooltipTitle">Pokemon</strong>
+      <span id="tooltipMeta">BST 0</span>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+    const MAX_STAT = 255;
+    const NORMALIZED_RANGE = 100;
+    const DISPLAY_SCALE = 3.5;
+    const SCENE_RANGE = NORMALIZED_RANGE * DISPLAY_SCALE;
+    const AXIS_LENGTH = 110 * DISPLAY_SCALE;
+    const DEFAULT_TARGET = new THREE.Vector3(50 * DISPLAY_SCALE, 36 * DISPLAY_SCALE, 50 * DISPLAY_SCALE);
+    const DEFAULT_CAMERA_POSITION = new THREE.Vector3(152 * DISPLAY_SCALE, 118 * DISPLAY_SCALE, 152 * DISPLAY_SCALE);
+    const DEFAULT_DATA_PATH = "./pokemon-data.csv";
+    const UP = new THREE.Vector3(0, 1, 0);
+    const VIRIDIS_STOPS = [
+      { t: 0.0, color: new THREE.Color("#440154") },
+      { t: 0.18, color: new THREE.Color("#482777") },
+      { t: 0.36, color: new THREE.Color("#3f4a8a") },
+      { t: 0.52, color: new THREE.Color("#31688e") },
+      { t: 0.66, color: new THREE.Color("#26828e") },
+      { t: 0.78, color: new THREE.Color("#1f9e89") },
+      { t: 0.9, color: new THREE.Color("#6cce5a") },
+      { t: 1.0, color: new THREE.Color("#fde725") }
+    ];
+    const FALLBACK_DEMO = [
+      { dexnum: "0001", name: "Bulbasaur", type1: "Grass", type2: "Poison", hp: 45, attack: 49, defense: 49, sp_atk: 65, sp_def: 65, speed: 45, total: 318 },
+      { dexnum: "0002", name: "Ivysaur", type1: "Grass", type2: "Poison", hp: 60, attack: 62, defense: 63, sp_atk: 80, sp_def: 80, speed: 60, total: 405 },
+      { dexnum: "0003", name: "Venusaur", type1: "Grass", type2: "Poison", hp: 80, attack: 82, defense: 83, sp_atk: 100, sp_def: 100, speed: 80, total: 525 },
+      { dexnum: "0004", name: "Charmander", type1: "Fire", type2: "", hp: 39, attack: 52, defense: 43, sp_atk: 60, sp_def: 50, speed: 65, total: 309 },
+      { dexnum: "0005", name: "Charmeleon", type1: "Fire", type2: "", hp: 58, attack: 64, defense: 58, sp_atk: 80, sp_def: 65, speed: 80, total: 405 },
+      { dexnum: "0006", name: "Charizard", type1: "Fire", type2: "Flying", hp: 78, attack: 84, defense: 78, sp_atk: 109, sp_def: 85, speed: 100, total: 534 },
+      { dexnum: "0007", name: "Squirtle", type1: "Water", type2: "", hp: 44, attack: 48, defense: 65, sp_atk: 50, sp_def: 64, speed: 43, total: 314 }
+    ];
+
+    const app = document.getElementById("app");
+    const statusLine = document.getElementById("statusLine");
+    const entryCountChip = document.getElementById("entryCountChip");
+    const searchInput = document.getElementById("searchInput");
+    const searchButton = document.getElementById("searchButton");
+    const focusButton = document.getElementById("focusButton");
+    const resetViewButton = document.getElementById("resetViewButton");
+    const dragRotateButton = document.getElementById("dragRotateButton");
+    const dragPanButton = document.getElementById("dragPanButton");
+    const zoomInButton = document.getElementById("zoomInButton");
+    const zoomOutButton = document.getElementById("zoomOutButton");
+    const fileInput = document.getElementById("fileInput");
+    const dropZone = document.getElementById("dropZone");
+    const datalist = document.getElementById("pokemonNames");
+    const infoPanel = document.getElementById("infoPanel");
+    const statPopout = document.getElementById("statPopout");
+    const tooltip = document.getElementById("tooltip");
+    const tooltipTitle = document.getElementById("tooltipTitle");
+    const tooltipMeta = document.getElementById("tooltipMeta");
+
+    const state = {
+      renderer: null,
+      scene: null,
+      camera: null,
+      controls: null,
+      raycaster: new THREE.Raycaster(),
+      pointer: new THREE.Vector2(-10, -10),
+      pointerScreen: { x: 0, y: 0 },
+      records: [],
+      selectedIndex: -1,
+      hoveredIndex: -1,
+      dragMode: "rotate",
+      totalRange: { min: 0, max: 1 },
+      cloud: null,
+      selectionHalo: null,
+      selectionTip: null,
+      selectionLine: null,
+      clock: new THREE.Clock()
+    };
+
+    init();
+
+    function init() {
+      setupScene();
+      setupUi();
+      setDragMode("rotate", false);
+      resetCamera(true);
+      renderInfoEmpty();
+      animate();
+      bootData();
+    }
+
+    function setupScene() {
+      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setClearColor(0x000000, 0);
+      app.prepend(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2("#08131e", 0.00135);
+
+      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2400);
+      camera.position.copy(DEFAULT_CAMERA_POSITION);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 66;
+      controls.maxDistance = 780;
+      controls.target.copy(DEFAULT_TARGET);
+      controls.update();
+
+      state.renderer = renderer;
+      state.scene = scene;
+      state.camera = camera;
+      state.controls = controls;
+
+      const hemi = new THREE.HemisphereLight(0xb6efff, 0x08101a, 1.25);
+      scene.add(hemi);
+
+      const fill = new THREE.DirectionalLight(0x9bdcff, 1.4);
+      fill.position.set(120, 150, 80);
+      scene.add(fill);
+
+      const rim = new THREE.DirectionalLight(0x62f5d0, 0.6);
+      rim.position.set(-60, 40, -50);
+      scene.add(rim);
+
+      const grid = new THREE.GridHelper(SCENE_RANGE, 10, 0x3b4cca, 0x163967);
+      grid.position.set(SCENE_RANGE * 0.5, 0, SCENE_RANGE * 0.5);
+      grid.material.opacity = 0.45;
+      grid.material.transparent = true;
+      scene.add(grid);
+
+      const bounds = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(SCENE_RANGE, SCENE_RANGE, SCENE_RANGE)),
+        new THREE.LineBasicMaterial({ color: 0x365c96, transparent: true, opacity: 0.35 })
+      );
+      bounds.position.set(SCENE_RANGE * 0.5, SCENE_RANGE * 0.5, SCENE_RANGE * 0.5);
+      scene.add(bounds);
+
+      scene.add(buildAxisLine(new THREE.Vector3(0, 0, 0), new THREE.Vector3(AXIS_LENGTH, 0, 0), 0xff6b6b));
+      scene.add(buildAxisLine(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, AXIS_LENGTH, 0), 0x58d68d));
+      scene.add(buildAxisLine(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, AXIS_LENGTH), 0x4aa8ff));
+      scene.add(createStarField());
+
+      const halo = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(2.8, 1),
+        new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.9, wireframe: true })
+      );
+      halo.visible = false;
+      scene.add(halo);
+
+      const tip = new THREE.Mesh(
+        new THREE.SphereGeometry(0.78, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xfff3d1, transparent: true, opacity: 0.92 })
+      );
+      tip.visible = false;
+      scene.add(tip);
+
+      const selectionLine = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+        new THREE.LineBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0.68 })
+      );
+      selectionLine.visible = false;
+      scene.add(selectionLine);
+
+      state.selectionHalo = halo;
+      state.selectionTip = tip;
+      state.selectionLine = selectionLine;
+
+      window.addEventListener("resize", onResize);
+      renderer.domElement.addEventListener("pointermove", onPointerMove);
+      renderer.domElement.addEventListener("pointerleave", onPointerLeave);
+      renderer.domElement.addEventListener("click", onSceneClick);
+    }
+
+    function setupUi() {
+      window.addEventListener("dragover", (event) => {
+        event.preventDefault();
+      });
+
+      window.addEventListener("drop", (event) => {
+        event.preventDefault();
+      });
+
+      searchButton.addEventListener("click", () => searchAndSelect(searchInput.value, true));
+      searchInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+          searchAndSelect(searchInput.value, true);
+        }
+      });
+
+      dragRotateButton.addEventListener("click", () => {
+        setDragMode("rotate", true);
+      });
+
+      dragPanButton.addEventListener("click", () => {
+        setDragMode("pan", true);
+      });
+
+      zoomInButton.addEventListener("click", () => {
+        zoomByFactor(0.82);
+      });
+
+      zoomOutButton.addEventListener("click", () => {
+        zoomByFactor(1.22);
+      });
+
+      focusButton.addEventListener("click", () => {
+        if (state.selectedIndex >= 0) {
+          focusOnEntry(state.records[state.selectedIndex], true);
+        } else {
+          setStatus("Select a Pokemon first, then focus the camera.");
+        }
+      });
+
+      resetViewButton.addEventListener("click", () => {
+        resetCamera(false);
+        setStatus("Camera reset to the full cloud view.");
+      });
+
+      fileInput.addEventListener("change", async (event) => {
+        const [file] = event.target.files || [];
+        if (file) {
+          await loadFromFile(file);
+          fileInput.value = "";
+        }
+      });
+
+      dropZone.addEventListener("click", () => {
+        fileInput.click();
+      });
+
+      ["dragenter", "dragover"].forEach((type) => {
+        dropZone.addEventListener(type, (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          dropZone.classList.add("active");
+        });
+      });
+
+      ["dragleave", "drop"].forEach((type) => {
+        dropZone.addEventListener(type, (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (type === "drop") {
+            const [file] = event.dataTransfer.files || [];
+            if (file) {
+              loadFromFile(file);
+            }
+          }
+          dropZone.classList.remove("active");
+        });
+      });
+    }
+
+    function setDragMode(mode, announce = true) {
+      state.dragMode = mode;
+      const isPan = mode === "pan";
+      state.controls.mouseButtons.LEFT = isPan ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+      state.controls.mouseButtons.RIGHT = isPan ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+      state.controls.touches.ONE = isPan ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
+      state.controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+
+      dragRotateButton.classList.toggle("active", !isPan);
+      dragPanButton.classList.toggle("active", isPan);
+
+      if (announce) {
+        setStatus(isPan ? "Pan Drag is active. Left drag moves the cloud view." : "Rotate Drag is active. Left drag orbits the cloud.");
+      }
+    }
+
+    function zoomByFactor(factor) {
+      const offset = state.camera.position.clone().sub(state.controls.target);
+      const currentDistance = offset.length();
+      const nextDistance = THREE.MathUtils.clamp(currentDistance * factor, state.controls.minDistance, state.controls.maxDistance);
+      offset.setLength(nextDistance);
+      state.camera.position.copy(state.controls.target.clone().add(offset));
+      state.controls.update();
+      setStatus(factor < 1 ? "Zoomed in." : "Zoomed out.");
+    }
+
+    async function bootData() {
+      if (window.location.protocol === "file:") {
+        loadData(FALLBACK_DEMO);
+        setStatus("Loaded fallback demo set. Use Open CSV or drag in your full export when running from a local file.");
+        return;
+      }
+
+      try {
+        setStatus("Auto-loading pokemon-data.csv...");
+        const response = await fetch(DEFAULT_DATA_PATH, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error("Could not fetch pokemon-data.csv");
+        }
+        const text = await response.text();
+        loadData(text);
+        setStatus("Auto-loaded pokemon-data.csv from this folder.");
+      } catch (error) {
+        console.warn(error);
+        loadData(FALLBACK_DEMO);
+        setStatus("Auto-load was unavailable, so a small fallback set is showing. Drop a CSV or JSON file to replace it.");
+      }
+    }
+
+    async function loadFromFile(file) {
+      try {
+        setStatus(`Loading ${file.name}...`);
+        const text = await file.text();
+        loadData(text);
+        setStatus(`Loaded ${file.name} with ${state.records.length} entries.`);
+      } catch (error) {
+        console.error(error);
+        setStatus(`Could not parse ${file.name}. Check the console for details.`);
+      }
+    }
+
+    function buildAxisLine(start, end, color) {
+      return new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([start, end]),
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.8 })
+      );
+    }
+
+    function createStarField() {
+      const starCount = 1100;
+      const positions = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i += 1) {
+        const radius = (180 + Math.random() * 130) * DISPLAY_SCALE;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[i * 3] = Math.sin(phi) * Math.cos(theta) * radius;
+        positions[i * 3 + 1] = Math.cos(phi) * radius;
+        positions[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * radius;
+      }
+
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+      const material = new THREE.PointsMaterial({
+        color: 0xc6e8ff,
+        size: 1.3,
+        sizeAttenuation: true,
+        transparent: true,
+        opacity: 0.75
+      });
+
+      return new THREE.Points(geometry, material);
+    }
+
+    // Placeholder entry point: pass raw CSV text, a JSON string, or an array of objects.
+    function loadData(data) {
+      const parsed = normalizeRecords(data);
+      if (!parsed.length) {
+        throw new Error("No valid Pokemon rows were found in the provided data.");
+      }
+
+      state.totalRange = getRange(parsed.map((entry) => entry.total));
+      state.records = parsed.map((entry, index) => enrichRecord(entry, index));
+      rebuildCloud();
+      rebuildSearchOptions();
+      entryCountChip.textContent = `${state.records.length} entries`;
+
+      const defaultIndex = state.records.findIndex((entry) => entry.name.toLowerCase() === "charizard");
+      setSelection(defaultIndex >= 0 ? defaultIndex : 0, false);
+      return state.records;
+    }
+
+    function normalizeRecords(data) {
+      if (Array.isArray(data)) {
+        return data.map(normalizeSourceRow).filter(Boolean);
+      }
+
+      if (typeof data === "string") {
+        const trimmed = data.trim();
+        if (!trimmed) {
+          return [];
+        }
+
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+          const parsedJson = JSON.parse(trimmed);
+          return extractJsonRows(parsedJson).map(normalizeSourceRow).filter(Boolean);
+        }
+
+        return parseCsv(trimmed).map(normalizeSourceRow).filter(Boolean);
+      }
+
+      if (data && typeof data === "object") {
+        return extractJsonRows(data).map(normalizeSourceRow).filter(Boolean);
+      }
+
+      return [];
+    }
+
+    function extractJsonRows(payload) {
+      if (Array.isArray(payload)) {
+        return payload;
+      }
+
+      if (payload && Array.isArray(payload.pokemon)) {
+        return payload.pokemon;
+      }
+
+      if (payload && Array.isArray(payload.data)) {
+        return payload.data;
+      }
+
+      if (payload && Array.isArray(payload.items)) {
+        return payload.items;
+      }
+
+      return [];
+    }
+
+    function normalizeSourceRow(row) {
+      if (!row || typeof row !== "object") {
+        return null;
+      }
+
+      const keyed = {};
+      Object.entries(row).forEach(([key, value]) => {
+        keyed[normalizeKey(key)] = value;
+      });
+
+      const nestedStats = row.stats || row.baseStats || row.base_stats || row.attributes || {};
+      const nestedTypes = Array.isArray(row.types) ? row.types : [];
+      const nestedPokemon = row.pokemon && typeof row.pokemon === "object" ? row.pokemon : {};
+
+      const name = row.name ?? nestedPokemon.name ?? getFirst(keyed, ["name", "pokemon", "species"]);
+      const hp = firstValidNumber(getFirst(keyed, ["hp"]), nestedStats.hp, nestedStats.HP);
+      const attack = firstValidNumber(getFirst(keyed, ["attack", "atk"]), nestedStats.attack, nestedStats.atk);
+      const defense = firstValidNumber(getFirst(keyed, ["defense", "def"]), nestedStats.defense, nestedStats.def);
+      const spAtk = firstValidNumber(
+        getFirst(keyed, ["spatk", "specialattack", "spattack"]),
+        nestedStats.sp_atk,
+        nestedStats.spAtk,
+        nestedStats.specialAttack
+      );
+      const spDef = firstValidNumber(
+        getFirst(keyed, ["spdef", "specialdefense", "spdefense"]),
+        nestedStats.sp_def,
+        nestedStats.spDef,
+        nestedStats.specialDefense
+      );
+      const speed = firstValidNumber(getFirst(keyed, ["speed", "spd"]), nestedStats.speed, nestedStats.spe);
+
+      if (!name || [hp, attack, defense, spAtk, spDef, speed].some((value) => Number.isNaN(value))) {
+        return null;
+      }
+
+      const totalValue = firstValidNumber(
+        getFirst(keyed, ["total", "bst", "basestattotal"]),
+        nestedStats.total,
+        nestedStats.bst
+      );
+      const total = Number.isNaN(totalValue) ? hp + attack + defense + spAtk + spDef + speed : totalValue;
+      const dexnum = String(row.dexnum ?? row.id ?? nestedPokemon.dexnum ?? getFirst(keyed, ["dexnum", "nationaldex", "dex", "id", "number"]) ?? "");
+      const type1 = String(row.type1 ?? nestedTypes[0]?.name ?? nestedTypes[0] ?? getFirst(keyed, ["type1", "primarytype"]) ?? "");
+      const type2 = String(row.type2 ?? nestedTypes[1]?.name ?? nestedTypes[1] ?? getFirst(keyed, ["type2", "secondarytype"]) ?? "");
+      const generation = String(row.generation ?? nestedPokemon.generation ?? getFirst(keyed, ["generation", "gen"]) ?? "");
+
+      return {
+        dexnum,
+        name: String(name),
+        type1,
+        type2,
+        generation,
+        hp,
+        attack,
+        defense,
+        sp_atk: spAtk,
+        sp_def: spDef,
+        speed,
+        total
+      };
+    }
+
+    function rebuildCloud() {
+      disposeCloud();
+
+      const count = state.records.length;
+      const pointGeometry = new THREE.SphereGeometry(1.05, 12, 12);
+      const shaftGeometry = new THREE.CylinderGeometry(0.18, 0.18, 1, 8, 1, true);
+      const headGeometry = new THREE.ConeGeometry(0.48, 1, 10, 1, true);
+
+      const pointMaterial = new THREE.MeshStandardMaterial({
+        roughness: 0.3,
+        metalness: 0.08
+      });
+      const arrowMaterial = new THREE.MeshStandardMaterial({
+        roughness: 0.35,
+        metalness: 0.06
+      });
+
+      const points = new THREE.InstancedMesh(pointGeometry, pointMaterial, count);
+      const shafts = new THREE.InstancedMesh(shaftGeometry, arrowMaterial, count);
+      const heads = new THREE.InstancedMesh(headGeometry, arrowMaterial, count);
+      points.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      shafts.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      heads.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+      const dummy = new THREE.Object3D();
+
+      state.records.forEach((entry, index) => {
+        const viridis = getViridisColor(normalizeInRange(entry.total, state.totalRange.min, state.totalRange.max));
+        const arrowColor = viridis.clone().offsetHSL(0.0, 0.05, 0.06);
+        entry.color = viridis;
+
+        dummy.position.copy(entry.position);
+        dummy.scale.setScalar(1);
+        dummy.quaternion.identity();
+        dummy.updateMatrix();
+        points.setMatrixAt(index, dummy.matrix);
+        points.setColorAt(index, viridis);
+
+        dummy.position.copy(entry.shaftPosition);
+        dummy.quaternion.copy(entry.quaternion);
+        dummy.scale.set(1, entry.shaftLength, 1);
+        dummy.updateMatrix();
+        shafts.setMatrixAt(index, dummy.matrix);
+        shafts.setColorAt(index, arrowColor);
+
+        dummy.position.copy(entry.headPosition);
+        dummy.quaternion.copy(entry.quaternion);
+        dummy.scale.set(1, entry.headLength, 1);
+        dummy.updateMatrix();
+        heads.setMatrixAt(index, dummy.matrix);
+        heads.setColorAt(index, arrowColor);
+      });
+
+      points.instanceMatrix.needsUpdate = true;
+      shafts.instanceMatrix.needsUpdate = true;
+      heads.instanceMatrix.needsUpdate = true;
+      points.instanceColor.needsUpdate = true;
+      shafts.instanceColor.needsUpdate = true;
+      heads.instanceColor.needsUpdate = true;
+      points.computeBoundingSphere();
+      shafts.computeBoundingSphere();
+      heads.computeBoundingSphere();
+
+      state.scene.add(points);
+      state.scene.add(shafts);
+      state.scene.add(heads);
+      state.cloud = { points, shafts, heads, pointGeometry, shaftGeometry, headGeometry, pointMaterial, arrowMaterial };
+    }
+
+    function disposeCloud() {
+      if (!state.cloud) {
+        return;
+      }
+
+      const { points, shafts, heads, pointGeometry, shaftGeometry, headGeometry, pointMaterial, arrowMaterial } = state.cloud;
+      state.scene.remove(points, shafts, heads);
+      pointGeometry.dispose();
+      shaftGeometry.dispose();
+      headGeometry.dispose();
+      pointMaterial.dispose();
+      arrowMaterial.dispose();
+      state.cloud = null;
+    }
+
+    function enrichRecord(entry, index) {
+      const position = new THREE.Vector3(
+        normalizeStat(entry.hp),
+        normalizeStat(entry.defense),
+        normalizeStat(entry.attack)
+      );
+
+      const theta = (THREE.MathUtils.clamp(entry.sp_atk, 0, MAX_STAT) / MAX_STAT) * Math.PI * 2;
+      const phi = ((THREE.MathUtils.clamp(entry.sp_def, 0, MAX_STAT) / MAX_STAT) * Math.PI) - (Math.PI / 2);
+      const direction = new THREE.Vector3(
+        Math.cos(phi) * Math.cos(theta),
+        Math.sin(phi),
+        Math.cos(phi) * Math.sin(theta)
+      ).normalize();
+
+      const length = THREE.MathUtils.lerp(3.2, 18, THREE.MathUtils.clamp(entry.speed / MAX_STAT, 0, 1)) * DISPLAY_SCALE;
+      const headLength = 1.2 * DISPLAY_SCALE;
+      const shaftLength = Math.max(1.2 * DISPLAY_SCALE, length - headLength);
+      const tip = position.clone().addScaledVector(direction, shaftLength + headLength);
+      const shaftPosition = position.clone().addScaledVector(direction, shaftLength * 0.5);
+      const headPosition = position.clone().addScaledVector(direction, shaftLength + headLength * 0.5);
+      const quaternion = new THREE.Quaternion().setFromUnitVectors(UP, direction);
+
+      return {
+        ...entry,
+        index,
+        position,
+        direction,
+        length,
+        headLength,
+        shaftLength,
+        shaftPosition,
+        headPosition,
+        tip,
+        quaternion,
+        spriteUrl: getSpriteUrl(entry.dexnum)
+      };
+    }
+
+    function rebuildSearchOptions() {
+      datalist.innerHTML = "";
+      state.records.forEach((entry) => {
+        const option = document.createElement("option");
+        option.value = entry.name;
+        datalist.appendChild(option);
+      });
+    }
+
+    function setSelection(index, focusCamera) {
+      if (index < 0 || index >= state.records.length) {
+        state.selectedIndex = -1;
+        renderInfoEmpty();
+        hideStatPopout();
+        hideSelectionMarker();
+        return;
+      }
+
+      state.selectedIndex = index;
+      const entry = state.records[index];
+      renderInfo(entry);
+      renderStatPopout(entry);
+      showSelectionMarker(entry);
+      searchInput.value = entry.name;
+
+      if (focusCamera) {
+        focusOnEntry(entry, true);
+      }
+    }
+
+    function showSelectionMarker(entry) {
+      state.selectionHalo.visible = true;
+      state.selectionTip.visible = true;
+      state.selectionLine.visible = true;
+      state.selectionHalo.position.copy(entry.position);
+      state.selectionTip.position.copy(entry.tip);
+      state.selectionLine.geometry.setFromPoints([entry.position, entry.tip]);
+    }
+
+    function hideSelectionMarker() {
+      state.selectionHalo.visible = false;
+      state.selectionTip.visible = false;
+      state.selectionLine.visible = false;
+    }
+
+    function hideStatPopout() {
+      statPopout.classList.remove("visible");
+    }
+
+    function renderInfoEmpty() {
+      infoPanel.innerHTML = `
+        <div class="empty-card">
+          <strong>No Pokemon selected yet.</strong>
+          <span>Click a point or arrow, or search for a name to inspect its stats and sprite.</span>
+        </div>
+      `;
+    }
+
+    function renderStatPopout(entry) {
+      const coreStats = [
+        ["HP", entry.hp],
+        ["Atk", entry.attack],
+        ["Def", entry.defense],
+        ["SpA", entry.sp_atk],
+        ["SpD", entry.sp_def],
+        ["Spe", entry.speed]
+      ];
+
+      statPopout.innerHTML = `
+        <h4>${escapeHtml(entry.name)}</h4>
+        <div class="stat-popout-subtitle">Base stats near the selected point</div>
+        <div class="stat-popout-grid">
+          ${coreStats.map(([label, value]) => `
+            <div class="stat-popout-chip">
+              <strong>${label}</strong>
+              <span>${value}</span>
+            </div>
+          `).join("")}
+        </div>
+        <div class="stat-popout-footer">BST ${entry.total} · Speed vector ${entry.speed}</div>
+      `;
+      statPopout.classList.add("visible");
+      updateStatPopoutPosition();
+    }
+
+    function renderInfo(entry) {
+      const typeMarkup = [entry.type1, entry.type2].filter(Boolean).map((type) => `<span class="chip">${escapeHtml(type)}</span>`).join("");
+      const generationMarkup = entry.generation ? `<span class="chip">Gen ${escapeHtml(entry.generation)}</span>` : "";
+      const stats = [
+        { label: "HP", value: entry.hp },
+        { label: "Atk", value: entry.attack },
+        { label: "Def", value: entry.defense },
+        { label: "SpA", value: entry.sp_atk },
+        { label: "SpD", value: entry.sp_def },
+        { label: "Spe", value: entry.speed },
+        { label: "BST", value: entry.total, max: Math.max(state.totalRange.max, 720) }
+      ];
+
+      infoPanel.innerHTML = `
+        <div class="info-head">
+          <div class="sprite-frame">
+            <img src="${entry.spriteUrl}" alt="${escapeHtml(entry.name)} sprite" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 96 96&quot;><rect width=&quot;96&quot; height=&quot;96&quot; rx=&quot;24&quot; fill=&quot;%230b1724&quot;/><circle cx=&quot;48&quot; cy=&quot;48&quot; r=&quot;29&quot; fill=&quot;%23ef5350&quot;/><path d=&quot;M19 48h58&quot; stroke=&quot;%23ffffff&quot; stroke-width=&quot;7&quot;/><circle cx=&quot;48&quot; cy=&quot;48&quot; r=&quot;11&quot; fill=&quot;%23ffffff&quot;/><circle cx=&quot;48&quot; cy=&quot;48&quot; r=&quot;5&quot; fill=&quot;%230b1724&quot;/></svg>`)}';">
+          </div>
+          <div>
+            <h3 class="info-name">${escapeHtml(entry.name)}</h3>
+            <div class="info-subtitle">
+              ${entry.dexnum ? `Dex ${escapeHtml(String(entry.dexnum).padStart(4, "0"))}` : "Custom entry"} · Physical anchor with special vector
+            </div>
+            <div class="type-row" style="margin-top:10px;">
+              ${typeMarkup || '<span class="chip">Type unknown</span>'}
+              ${generationMarkup}
+            </div>
+          </div>
+        </div>
+        <div class="stat-list">
+          ${stats.map((stat) => {
+            const barMax = stat.max ?? MAX_STAT;
+            const width = Math.max(4, (stat.value / barMax) * 100);
+            return `
+              <div class="stat-row">
+                <div class="stat-label">${stat.label}</div>
+                <div class="stat-bar"><div class="stat-fill" style="width:${width}%"></div></div>
+                <div>${stat.value}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div class="legend-card">
+          <div><strong>Position</strong> · HP ${entry.hp}, Defense ${entry.defense}, Attack ${entry.attack}</div>
+          <div><strong>Vector</strong> · Speed length ${entry.speed}, Sp. Atk angle ${entry.sp_atk}, Sp. Def pitch ${entry.sp_def}</div>
+          <div class="muted">Tip coordinates: ${entry.tip.x.toFixed(1)}, ${entry.tip.y.toFixed(1)}, ${entry.tip.z.toFixed(1)}</div>
+        </div>
+      `;
+    }
+
+    function updateStatPopoutPosition() {
+      if (state.selectedIndex < 0 || !state.records[state.selectedIndex]) {
+        hideStatPopout();
+        return;
+      }
+
+      const entry = state.records[state.selectedIndex];
+      const anchor = entry.tip.clone().lerp(entry.position, 0.25);
+      const projected = anchor.project(state.camera);
+      const x = Number.isFinite(projected.x) ? (projected.x * 0.5 + 0.5) * window.innerWidth : window.innerWidth * 0.5;
+      const y = Number.isFinite(projected.y) ? (-projected.y * 0.5 + 0.5) * window.innerHeight : window.innerHeight * 0.5;
+      const width = statPopout.offsetWidth || 220;
+      const height = statPopout.offsetHeight || 188;
+      const left = THREE.MathUtils.clamp(x + 22, 12, window.innerWidth - width - 12);
+      const top = THREE.MathUtils.clamp(y - height * 0.5, 12, window.innerHeight - height - 12);
+
+      statPopout.style.left = `${left}px`;
+      statPopout.style.top = `${top}px`;
+      statPopout.classList.add("visible");
+    }
+
+    function searchAndSelect(query, focusCamera) {
+      const needle = query.trim().toLowerCase();
+      if (!needle) {
+        setStatus("Type a Pokemon name to search.");
+        return;
+      }
+
+      const exactMatch = state.records.find((entry) => entry.name.toLowerCase() === needle);
+      const partialMatch = state.records.find((entry) => entry.name.toLowerCase().includes(needle));
+      const match = exactMatch || partialMatch;
+
+      if (!match) {
+        setStatus(`No Pokemon matched "${query}".`);
+        return;
+      }
+
+      setSelection(match.index, focusCamera);
+      setStatus(`Highlighted ${match.name}.`);
+    }
+
+    function focusOnEntry(entry, easeTarget) {
+      const lookTarget = entry.position.clone();
+      const cameraOffset = entry.direction.clone()
+        .multiplyScalar(Math.max(entry.length * 1.5, 22 * DISPLAY_SCALE))
+        .add(new THREE.Vector3(12, 10, 12).multiplyScalar(DISPLAY_SCALE));
+      const targetPosition = lookTarget.clone().add(cameraOffset);
+
+      if (easeTarget) {
+        state.camera.position.copy(targetPosition);
+        state.controls.target.copy(lookTarget);
+        state.controls.update();
+      }
+    }
+
+    function resetCamera(skipStatus) {
+      state.camera.position.copy(DEFAULT_CAMERA_POSITION);
+      state.controls.target.copy(DEFAULT_TARGET);
+      state.controls.update();
+      if (!skipStatus) {
+        setStatus("Reset to the overview camera.");
+      }
+    }
+
+    function onPointerMove(event) {
+      const rect = state.renderer.domElement.getBoundingClientRect();
+      state.pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      state.pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      state.pointerScreen.x = event.clientX;
+      state.pointerScreen.y = event.clientY;
+    }
+
+    function onPointerLeave() {
+      state.pointer.set(-10, -10);
+      state.hoveredIndex = -1;
+      tooltip.style.display = "none";
+    }
+
+    function onSceneClick() {
+      if (state.hoveredIndex >= 0) {
+        setSelection(state.hoveredIndex, false);
+        setStatus(`Selected ${state.records[state.hoveredIndex].name}.`);
+      }
+    }
+
+    function updateHoverState() {
+      if (!state.cloud) {
+        return;
+      }
+
+      state.raycaster.setFromCamera(state.pointer, state.camera);
+      const intersections = state.raycaster.intersectObjects(
+        [state.cloud.points, state.cloud.shafts, state.cloud.heads],
+        false
+      );
+
+      if (!intersections.length) {
+        state.hoveredIndex = -1;
+        tooltip.style.display = "none";
+        return;
+      }
+
+      const hit = intersections[0];
+      const instanceId = hit.instanceId ?? -1;
+
+      if (instanceId < 0 || instanceId >= state.records.length) {
+        state.hoveredIndex = -1;
+        tooltip.style.display = "none";
+        return;
+      }
+
+      state.hoveredIndex = instanceId;
+      const entry = state.records[instanceId];
+      tooltipTitle.textContent = entry.name;
+      tooltipMeta.textContent = `BST ${entry.total} · Speed ${entry.speed}`;
+      tooltip.style.display = "block";
+      tooltip.style.left = `${state.pointerScreen.x + 16}px`;
+      tooltip.style.top = `${state.pointerScreen.y + 16}px`;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = state.clock.getElapsedTime();
+      updateHoverState();
+      state.controls.update();
+      updateStatPopoutPosition();
+
+      if (state.selectionHalo.visible) {
+        const pulse = 1 + Math.sin(elapsed * 3.4) * 0.08;
+        state.selectionHalo.scale.setScalar(pulse);
+        state.selectionTip.scale.setScalar(0.9 + Math.sin(elapsed * 4.2) * 0.08);
+      }
+
+      state.renderer.render(state.scene, state.camera);
+    }
+
+    function onResize() {
+      state.camera.aspect = window.innerWidth / window.innerHeight;
+      state.camera.updateProjectionMatrix();
+      state.renderer.setSize(window.innerWidth, window.innerHeight);
+      state.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      updateStatPopoutPosition();
+    }
+
+    function normalizeStat(value) {
+      return THREE.MathUtils.clamp((value / MAX_STAT) * NORMALIZED_RANGE, 0, NORMALIZED_RANGE) * DISPLAY_SCALE;
+    }
+
+    function normalizeKey(key) {
+      return String(key).replace(/^\uFEFF/, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    function getFirst(source, candidates) {
+      for (const key of candidates) {
+        if (key in source && source[key] !== "" && source[key] !== null && source[key] !== undefined) {
+          return source[key];
+        }
+      }
+      return undefined;
+    }
+
+    function toNumber(value) {
+      const numeric = Number.parseFloat(String(value ?? "").replace(/,/g, "").trim());
+      return Number.isFinite(numeric) ? numeric : Number.NaN;
+    }
+
+    function firstValidNumber(...values) {
+      for (const value of values) {
+        const numeric = toNumber(value);
+        if (!Number.isNaN(numeric)) {
+          return numeric;
+        }
+      }
+      return Number.NaN;
+    }
+
+    function getRange(values) {
+      return values.reduce(
+        (range, value) => ({
+          min: Math.min(range.min, value),
+          max: Math.max(range.max, value)
+        }),
+        { min: Number.POSITIVE_INFINITY, max: Number.NEGATIVE_INFINITY }
+      );
+    }
+
+    function normalizeInRange(value, min, max) {
+      if (max <= min) {
+        return 0.5;
+      }
+      return THREE.MathUtils.clamp((value - min) / (max - min), 0, 1);
+    }
+
+    function getViridisColor(t) {
+      const clamped = THREE.MathUtils.clamp(t, 0, 1);
+      for (let i = 0; i < VIRIDIS_STOPS.length - 1; i += 1) {
+        const start = VIRIDIS_STOPS[i];
+        const end = VIRIDIS_STOPS[i + 1];
+        if (clamped >= start.t && clamped <= end.t) {
+          const localT = (clamped - start.t) / (end.t - start.t);
+          return start.color.clone().lerp(end.color, localT);
+        }
+      }
+      return VIRIDIS_STOPS[VIRIDIS_STOPS.length - 1].color.clone();
+    }
+
+    function getSpriteUrl(dexnum) {
+      const numericDex = String(dexnum ?? "").replace(/\D/g, "");
+      if (!numericDex) {
+        return "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' rx='24' fill='#0b1724'/><circle cx='48' cy='48' r='29' fill='#ef5350'/><path d='M19 48h58' stroke='#ffffff' stroke-width='7'/><circle cx='48' cy='48' r='11' fill='#ffffff'/><circle cx='48' cy='48' r='5' fill='#0b1724'/></svg>");
+      }
+      const id = Number.parseInt(numericDex, 10);
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let cell = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i += 1) {
+        const char = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (char === "\"" && next === "\"") {
+            cell += "\"";
+            i += 1;
+          } else if (char === "\"") {
+            inQuotes = false;
+          } else {
+            cell += char;
+          }
+          continue;
+        }
+
+        if (char === "\"") {
+          inQuotes = true;
+        } else if (char === ",") {
+          row.push(cell);
+          cell = "";
+        } else if (char === "\n") {
+          row.push(cell);
+          if (row.some((value) => value.trim() !== "")) {
+            rows.push(row);
+          }
+          row = [];
+          cell = "";
+        } else if (char !== "\r") {
+          cell += char;
+        }
+      }
+
+      if (cell.length || row.length) {
+        row.push(cell);
+        if (row.some((value) => value.trim() !== "")) {
+          rows.push(row);
+        }
+      }
+
+      if (!rows.length) {
+        return [];
+      }
+
+      const headers = rows[0].map((header) => header.replace(/^\uFEFF/, "").trim());
+      return rows.slice(1).map((values) => {
+        const record = {};
+        headers.forEach((header, index) => {
+          record[header] = values[index] ?? "";
+        });
+        return record;
+      });
+    }
+
+    function setStatus(message) {
+      statusLine.textContent = message;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    window.loadData = loadData;
+  </script>
+</body>
+</html>
